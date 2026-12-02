@@ -116,8 +116,8 @@ imperium_cal = imperium_cal or {}
 
 do
 
-local PLUGIN_VERSION = "1.8.31"
-local PLUGIN_BUILD   = "09-10-2026"
+local PLUGIN_VERSION = "1.8.32"
+local PLUGIN_BUILD   = "02-12-2026"
 
 local REAL_SEC_PER_GAME_MINUTE = 2
 local YEAR_LENGTH_DAYS         = 400
@@ -561,13 +561,18 @@ local function computeGeheimnisnachtNight(now, nowReal)
   return nil
 end
 
--- Now (Mannslieb): moment fazowy = 03:00 IG doby nastepujacej po dobie z
--- tabeli NEW_MOONS; pierwsza bezksiezycowa noc = [zachod(d+1), wschod(d+2)].
--- Potwierdzone empirycznie 10.2026: zegar RL 18:47 = 03:00 IG doby 390
--- (tabela: Vorhexen 22 = doba 389). Kwadrans 03:00 to najslabszy punkt
--- specyfikacji - jedna obserwacja minutowa. Kanon v3, parzystosc z
--- dargoth 1.8.27 / www 1.0.13 (arkadia-kalendarze-testy ref_now_night/flip).
-local NEW_MOON_FLIP_HOUR = 3
+-- Now (Mannslieb): moment fazowy = 21:00 IG doby z tabeli NEW_MOONS
+-- (poprzednio opisane jako 03:00 IG doby nastepujacej - ta sama chwila,
+-- inny punkt odniesienia). Kalibracja z /czas_imperium 02-12-2026 (doba 94
+-- IG): nowie 114/139/164 z ekranu zgadzaja sie z 21:00 IG doby z tabeli,
+-- odchylenie RL &lt;= 2 min. Parzystosc: dargoth/www/python/standalone
+-- (arkadia-kalendarze-testy suite P). Noc bezksiezycowa bez zmian.
+local NEW_MOON_FLIP_HOUR = 21
+
+-- Pelnia: etykieta RL = 21:00 IG doby pelni z tabeli FULL_MOONS. Gra podaje
+-- dobe pelni jako dzien z pelnia (screen 02-12-2026: pelnie 102/126/176
+-- zgadzaja sie z 21:00 IG wlasnej doby, odchylenie RL &lt;= 2 min).
+local FULL_MOON_LABEL_HOUR = 21
 
 local function computeNewMoonNight(now, nowReal)
   local yearMin = YEAR_LENGTH_DAYS * GAME_MINUTES_PER_DAY
@@ -600,7 +605,7 @@ local function computeNewMoonFlip(now, nowReal)
   local best = nil
 
   for _, d in ipairs(SANITY.newMoons) do
-    local flipDoy = normalizeDayOfYear(d + 1)
+    local flipDoy = normalizeDayOfYear(d)
     local baseDelta = deltaGameMinutes(now, { dayOfYear = flipDoy, hour = NEW_MOON_FLIP_HOUR, minute = 0 })
     if best == nil or baseDelta &lt; best.deltaMin then
       best = { deltaMin = baseDelta, doy = flipDoy }
@@ -686,8 +691,8 @@ local function buildReport(nowRaw, nowSecOpt)
   -- po dolnym przedziale czasowym.
   local moonEvents = {}
 
-  -- Now: moment fazowy = 03:00 IG doby nastepujacej po dobie z tabeli
-  -- NEW_MOONS (kanon v3, zgodnie ze zlotym standardem ref_now_flip).
+  -- Now: moment fazowy = 21:00 IG doby z tabeli NEW_MOONS
+  -- (kalibracja suite P, /czas_imperium 02-12-2026).
   local flip = computeNewMoonFlip(now, nowReal)
   local flipReal = addGameMinutes(nowReal, flip.deltaMin)
   moonEvents[#moonEvents + 1] =
@@ -735,7 +740,7 @@ local function buildReport(nowRaw, nowSecOpt)
     fullLines[#fullLines + 1] = string.format("    TRWA TERAZ (do %s)", formatRealDate(endReal))
     fullSortKey = -1
   else
-    local deltaMin = deltaGameMinutes(now, { dayOfYear = fullDoy, hour = 0, minute = 0 })
+    local deltaMin = deltaGameMinutes(now, { dayOfYear = fullDoy, hour = FULL_MOON_LABEL_HOUR, minute = 0 })
     local real = addGameMinutes(nowReal, deltaMin)
     fullLines[#fullLines + 1] = string.format("    Data RL: %s", formatRealDate(real))
     fullLines[#fullLines + 1] = string.format("    Za:      %s", formatRealDeltaFromGameMinutes(deltaMin))
